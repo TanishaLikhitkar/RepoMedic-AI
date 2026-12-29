@@ -118,3 +118,23 @@ from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env",
             encoding="utf-8-sig", override=True)
+
+
+class InvestigationRequest(BaseModel):
+    repository_id: str
+    bug_description: str
+
+
+@app.post("/api/investigations")
+def start_investigation(body: InvestigationRequest):
+    from repomedic.agents.workflow import investigate
+
+    repo = repositories.get(body.repository_id)
+    if repo is None:
+        raise HTTPException(404, "Repository not found. Import it again.")
+    if "chunks" not in repo:
+        analyze(body.repository_id)
+    try:
+        return investigate(body.bug_description, repo["chunks"])
+    except RuntimeError as error:
+        raise HTTPException(502, str(error))

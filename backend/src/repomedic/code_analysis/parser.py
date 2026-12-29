@@ -34,6 +34,8 @@ def parse_file(path: str, text: str) -> dict:
             if node.parent.type == "decorated_definition":
                 outer = node.parent
             start, end = outer.start_point[0] + 1, node.end_point[0] + 1
+            if node.type == "function_definition" and b"overload" in outer.text.split(b"def ")[0]:
+                continue
             is_class = node.type == "class_definition"
             if is_class:
                 # Keep only the class header; methods get their own chunks

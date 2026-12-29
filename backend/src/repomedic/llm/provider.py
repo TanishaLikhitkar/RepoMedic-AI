@@ -17,14 +17,14 @@ def _post(url: str, body: dict, headers: dict) -> dict:
         url, data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json", **headers})
     try:
-        with urllib.request.urlopen(request, timeout=90) as response:
+        with urllib.request.urlopen(request, timeout=240) as response:
             return json.load(response)
     except urllib.error.HTTPError as error:
         reasons = {429: "Rate limit reached. Try again shortly.",
                    503: "The model is busy. Try again shortly."}
         raise RuntimeError(reasons.get(error.code, f"AI request failed ({error.code})."))
-    except (urllib.error.URLError, TimeoutError):
-        raise RuntimeError("Could not reach the AI service.")
+    except (urllib.error.URLError, TimeoutError) as error:
+        raise RuntimeError(f"Could not reach the AI service: {error}")
 
 
 def generate(system: str, messages: list[dict]) -> str:
@@ -53,3 +53,4 @@ def generate(system: str, messages: list[dict]) -> str:
         return "".join(p.get("text", "") for p in parts if not p.get("thought"))
     except (KeyError, IndexError):
         raise RuntimeError("The model returned no answer.")
+

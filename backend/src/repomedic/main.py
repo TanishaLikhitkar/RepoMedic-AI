@@ -128,6 +128,7 @@ class InvestigationRequest(BaseModel):
 @app.post("/api/investigations")
 def start_investigation(body: InvestigationRequest):
     from repomedic.agents.workflow import investigate
+    from repomedic.agents.report_generator import add_fix
 
     repo = repositories.get(body.repository_id)
     if repo is None:
@@ -135,6 +136,8 @@ def start_investigation(body: InvestigationRequest):
     if "chunks" not in repo:
         analyze(body.repository_id)
     try:
-        return investigate(body.bug_description, repo["chunks"])
+        result = investigate(body.bug_description, repo["chunks"])
+        return add_fix(body.bug_description, repo["files"], result)
     except RuntimeError as error:
         raise HTTPException(502, str(error))
+

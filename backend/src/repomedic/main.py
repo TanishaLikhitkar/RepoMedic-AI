@@ -71,3 +71,19 @@ def analyze(repo_id: str):
     symbols = [{k: v for k, v in c.items() if k != "code"} for c in chunks]
     return {"chunk_count": len(chunks), "files_with_syntax_errors": errors,
             "imports": imports, "symbols": symbols}
+
+
+class SearchRequest(BaseModel):
+    query: str
+
+
+@app.post("/api/repositories/{repo_id}/search")
+def search_code(repo_id: str, body: SearchRequest):
+    from repomedic.retrieval.searcher import search
+
+    repo = repositories.get(repo_id)
+    if repo is None:
+        raise HTTPException(404, "Repository not found. Import it again.")
+    if "chunks" not in repo:
+        analyze(repo_id)
+    return {"results": search(repo["chunks"], body.query)}

@@ -29,7 +29,7 @@ def add_fix(bug: str, files: dict, report: dict) -> dict:
                        for e in report["evidence"])
     try:
         fix = ask_model(
-            Fix, "You propose a minimal fix and up to 3 pytest tests.",
+            Fix, "You propose a minimal fix and up to 3 pytest tests with their imports, calling only classes and methods visible in the code.",
             f"Bug: {bug}\nRoot cause: {report['root_cause']}\n"
             "'original' must be copied exactly from the code and be unique in the file. "
             "In 'behaviour_risk', say if the current behaviour may be intentional "
@@ -53,4 +53,5 @@ def add_fix(bug: str, files: dict, report: dict) -> dict:
         source.splitlines(True), patched.splitlines(True), f"a/{path}", f"b/{path}"))
     result["patch_status"] = "applies_cleanly"
     return result
+
 

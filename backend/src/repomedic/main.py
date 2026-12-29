@@ -4,6 +4,7 @@ from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from repomedic.code_analysis.parser import parse_file
 from repomedic.repository import loader
 
 app = FastAPI(title="RepoMedic AI")
@@ -52,3 +53,21 @@ def upload_zip(file: UploadFile):
         return store(file.filename or "upload", loader.read_zip(data))
     except ValueError as error:
         raise HTTPException(400, str(error))
+
+
+@app.post("/api/repositories/{repo_id}/analyze")
+def analyze(repo_id: str):
+    repo = repositories.get(repo_id)
+    if repo is None:
+        raise HTTPException(404, "Repository not found. Import it again.")
+    chunks, imports, errors = [], {}, []
+    for path, text in repo["files"].items():
+        result = parse_file(path, text)
+        chunks += result["chunks"]
+        imports[path] = result["imports"]
+        if result["has_error"]:
+            errors.append(path)
+    repo["chunks"] = chunks
+    symbols = [{k: v for k, v in c.items() if k != "code"} for c in chunks]
+    return {"chunk_count": len(chunks), "files_with_syntax_errors": errors,
+            "imports": imports, "symbols": symbols}

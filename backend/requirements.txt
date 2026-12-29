@@ -10,6 +10,8 @@ pydantic==2.14.4
 pydantic_core==2.50.5
 python-multipart==0.0.37
 starlette==1.11.2
+tree-sitter==0.27.0
+tree-sitter-python==0.25.0
 typing-inspection==0.4.5
 typing_extensions==4.16.0
 uvicorn==0.58.0

@@ -141,3 +141,8 @@ def start_investigation(body: InvestigationRequest):
     except RuntimeError as error:
         raise HTTPException(502, str(error))
 
+
+
+from repomedic.api.chat import router as chat_router
+
+app.include_router(chat_router)

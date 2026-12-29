@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { guideContext } from "@/lib/guide";
 
 const API = "http://127.0.0.1:8000";
 
@@ -24,6 +25,10 @@ export default function Home() {
   const [report, setReport] = useState<Report | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    guideContext.current = { page: 'home', repository: repo, status: busy || (report ? 'completed' : 'not started'), error, report };
+  }, [repo, busy, report, error]);
 
   async function post(path: string, body: BodyInit, json: boolean, label: string) {
     setBusy(label);
@@ -142,3 +147,4 @@ export default function Home() {
     </main>
   );
 }
+

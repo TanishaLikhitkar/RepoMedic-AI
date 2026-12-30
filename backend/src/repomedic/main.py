@@ -1,3 +1,4 @@
+import os
 import uuid
 
 from fastapi import FastAPI, HTTPException, UploadFile
@@ -11,7 +12,7 @@ app = FastAPI(title="RepoMedic AI")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=os.getenv("ALLOWED_ORIGINS", "http://localhost:3000").split(","),
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -91,6 +92,7 @@ def search_code(repo_id: str, body: SearchRequest):
 
 @app.post("/api/repositories/{repo_id}/ask")
 def ask(repo_id: str, body: SearchRequest):
+    check_limit()
     from repomedic.llm.provider import generate
 
     results = search_code(repo_id, body)["results"]
@@ -127,6 +129,7 @@ class InvestigationRequest(BaseModel):
 
 @app.post("/api/investigations")
 def start_investigation(body: InvestigationRequest):
+    check_limit()
     from repomedic.agents.workflow import investigate
     from repomedic.agents.report_generator import add_fix
 
@@ -146,3 +149,17 @@ def start_investigation(body: InvestigationRequest):
 from repomedic.api.chat import router as chat_router
 
 app.include_router(chat_router)
+
+
+
+import time
+
+recent_runs: list[float] = []
+
+
+def check_limit():
+    now = time.time()
+    recent_runs[:] = [t for t in recent_runs if now - t < 3600]
+    if len(recent_runs) >= 20:
+        raise HTTPException(429, "Hourly demo limit reached. Try again later.")
+    recent_runs.append(now)

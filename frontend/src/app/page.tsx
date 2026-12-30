@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { guideContext } from "@/lib/guide";
 
-const API = "http://127.0.0.1:8000";
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
 type Repo = { id: string; name: string; file_count: number };
 type Evidence = { file_path: string; symbol: string; start_line: number; end_line: number; code: string; note: string };
@@ -147,4 +147,5 @@ export default function Home() {
     </main>
   );
 }
+
 

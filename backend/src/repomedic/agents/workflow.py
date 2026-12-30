@@ -65,7 +65,7 @@ def ask_model(schema, role: str, task: str):
 def show(retrieved: list) -> str:
     return "\n\n".join(
         f"[E{i}] {c['file_path']} {c['symbol']} lines {c['start_line']}-{c['end_line']}\n"
-        f"{c['code'][:7000]}" for i, c in enumerate(retrieved, 1))
+        f"{numbered(c)[:9000]}" for i, c in enumerate(retrieved, 1))
 
 
 def planner(state: State):
@@ -135,3 +135,10 @@ def investigate(bug: str, chunks: list) -> dict:
 
 
 
+
+
+
+def numbered(chunk: dict) -> str:
+    start = int(chunk.get("start_line", 1))
+    lines = str(chunk.get("code", "")).split("\n")
+    return "\n".join(f"{n}: {line}" for n, line in enumerate(lines, start))

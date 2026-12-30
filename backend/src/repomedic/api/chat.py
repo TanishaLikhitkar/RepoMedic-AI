@@ -6,6 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from repomedic.agents.workflow import numbered
 from repomedic.llm.provider import generate
 
 router = APIRouter()
@@ -35,7 +36,7 @@ def chat(body: ChatRequest, request: Request):
     context = dict(body.context)
     if isinstance(context.get("report"), dict):
         report = dict(context["report"])
-        report["evidence"] = report.pop("evidence", [])  # last, so trimmed first
+        report["evidence"] = [{**x, "code": numbered(x)} for x in report.pop("evidence", [])]  # last, so trimmed first
         context["report"] = report
 
     system = (
@@ -52,3 +53,4 @@ def chat(body: ChatRequest, request: Request):
     except RuntimeError as error:
         raise HTTPException(502, str(error))
     return {"answer": answer}
+

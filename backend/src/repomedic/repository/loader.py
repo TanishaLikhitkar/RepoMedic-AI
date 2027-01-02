@@ -72,3 +72,4 @@ def download_github(url: str) -> tuple[str, bytes]:
     except (urllib.error.URLError, TimeoutError):
         raise ValueError("Could not reach GitHub.")
     return f"{owner}/{repo}", data
+

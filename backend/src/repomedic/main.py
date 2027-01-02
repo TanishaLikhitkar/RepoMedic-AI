@@ -163,3 +163,53 @@ def check_limit():
     if len(recent_runs) >= 20:
         raise HTTPException(429, "Hourly demo limit reached. Try again later.")
     recent_runs.append(now)
+
+
+
+
+@app.get("/api/repositories/{repo_id}/file")
+def read_file(repo_id: str, path: str):
+    repo = repositories.get(repo_id)
+    if repo is None or path not in repo["files"]:
+        raise HTTPException(404, "File not found. Import the repository again.")
+    return {"content": repo["files"][path]}
+
+
+@app.post("/api/investigations/stream")
+def stream_investigation(body: InvestigationRequest):
+    import json
+    import queue
+    import threading
+
+    from fastapi.responses import StreamingResponse
+
+    from repomedic.agents.report_generator import add_fix
+    from repomedic.agents.workflow import investigate
+
+    check_limit()
+    repo = repositories.get(body.repository_id)
+    if repo is None:
+        raise HTTPException(404, "Repository not found. Import it again.")
+    if "chunks" not in repo:
+        analyze(body.repository_id)
+    events = queue.Queue()
+
+    def work():
+        try:
+            result = investigate(body.bug_description, repo["chunks"], lambda n: events.put({"step": n}))
+            events.put({"step": "fix"})
+            events.put({"report": add_fix(body.bug_description, repo["files"], result)})
+        except RuntimeError as error:
+            events.put({"error": str(error)})
+        except Exception:
+            events.put({"error": "The investigation failed."})
+
+    def lines():
+        threading.Thread(target=work, daemon=True).start()
+        while True:
+            item = events.get()
+            yield json.dumps(item) + "\n"
+            if "step" not in item:
+                return
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson")

@@ -118,8 +118,12 @@ graph.add_conditional_edges("reviewer", next_step)
 workflow = graph.compile()
 
 
-def investigate(bug: str, chunks: list) -> dict:
-    state = workflow.invoke({"bug": bug, "chunks": chunks})
+def investigate(bug: str, chunks: list, on_step=lambda name: None) -> dict:
+    state = {"bug": bug, "chunks": chunks}
+    for update in workflow.stream(dict(state), stream_mode="updates"):
+        for name, values in update.items():
+            state.update(values)
+            on_step(name)
     finding, review = state["finding"], state["review"]
     known = {f"E{i}": c for i, c in enumerate(state["retrieved"], 1)}
     # File names and lines come from the parser, never from the model

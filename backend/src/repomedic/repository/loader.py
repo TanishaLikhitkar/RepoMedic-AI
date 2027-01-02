@@ -57,7 +57,7 @@ def download_github(url: str) -> tuple[str, bytes]:
         raise ValueError("Use a URL like https://github.com/owner/repo")
     owner, repo = match.groups()
     request = urllib.request.Request(
-        f"https://api.github.com/repos/{owner}/{repo}/zipball",
+        f"https://codeload.github.com/{owner}/{repo}/zip/HEAD",
         headers={"User-Agent": "RepoMedic-AI"},
     )
     try:
